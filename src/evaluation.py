@@ -50,14 +50,16 @@ def compute_classification_metrics(
     f1 = float(f1_score(y_true, y_pred, zero_division=0))
 
     # Matriz de Confusão: [[TN, FP], [FN, TP]]
-    cm = confusion_matrix(y_true, y_pred)
+    # Mantém o formato binário mesmo quando uma classe não aparece
+    # em um dos conjuntos avaliados.
+    cm = confusion_matrix(y_true, y_pred, labels=[0, 1])
 
     tn, fp, fn, tp = (
         int(cm[0, 0]),
         int(cm[0, 1]),
         int(cm[1, 0]),
         int(cm[1, 1])
-    ) if cm.shape == (2, 2) else (0, 0, 0, 0)
+    )
 
     # Especificidade (Taxa de verdadeiros negativos)
     spec = float(tn / (tn + fp)) if (tn + fp) > 0 else 0.0
@@ -75,8 +77,9 @@ def compute_classification_metrics(
             fpr_list = fpr.tolist()
             tpr_list = tpr.tolist()
 
-        except Exception:
+        except (ValueError, TypeError):
             auc_val = 0.0
+            fpr_list, tpr_list = [], []
 
     return {
         "acuracia": round(acc, 4),
@@ -122,41 +125,74 @@ def compare_models(
     de acidentes com vítimas fatais.
     """
 
+    columns = [
+        "Modelo",
+        "Acurácia",
+        "Precisão",
+        "Recall",
+        "F1-Score",
+        "ROC-AUC",
+        "Score Composto"
+    ]
+
+    # Tratamento de entrada vazia
+    if not results_dict:
+        df_comp = pd.DataFrame(columns=columns)
+
+        diagnosis = {
+            "melhor_modelo": None,
+            "score_composto": 0.0,
+            "recall_vencedor": 0.0,
+            "f1_vencedor": 0.0,
+            "auc_vencedor": 0.0,
+            "falsos_negativos": 0,
+            "falsos_positivos": 0,
+            "explicacao_tecnica": (
+                "Não foi possível selecionar um modelo, "
+                "pois nenhum resultado foi fornecido para comparação."
+            )
+        }
+
+        return df_comp, diagnosis
+
     rows = []
 
     for model_name, res in results_dict.items():
 
         metrics = res.get("metrics", {})
 
-        rows.append({
-            "Modelo": model_name,
-            "Acurácia": metrics.get("acuracia", 0.0),
-            "Precisão": metrics.get("precisao", 0.0),
-            "Recall": metrics.get("recall", 0.0),
-            "F1-Score": metrics.get("f1_score", 0.0),
-            "ROC-AUC": metrics.get("roc_auc", 0.0)
-        })
+        # Recuperação das métricas
+        accuracy = metrics.get("acuracia", 0.0)
+        precision = metrics.get("precisao", 0.0)
+        recall = metrics.get("recall", 0.0)
+        f1 = metrics.get("f1_score", 0.0)
+        auc = metrics.get("roc_auc", 0.0)
 
-    df_comp = pd.DataFrame(rows)
-
-    # Seleção do melhor modelo pelo score composto
-    best_model_name = None
-    best_score = -1.0
-
-    for _, row in df_comp.iterrows():
-
-        # Média aritmética ponderada:
-        # 40% Recall + 30% F1-Score + 15% ROC-AUC + 15% Precisão
-        comp_score = (
-            0.40 * row["Recall"]
-            + 0.30 * row["F1-Score"]
-            + 0.15 * row["ROC-AUC"]
-            + 0.15 * row["Precisão"]
+        # Score composto por média aritmética ponderada
+        composite_score = (
+            0.40 * recall
+            + 0.30 * f1
+            + 0.15 * auc
+            + 0.15 * precision
         )
 
-        if comp_score > best_score:
-            best_score = comp_score
-            best_model_name = row["Modelo"]
+        rows.append({
+            "Modelo": model_name,
+            "Acurácia": accuracy,
+            "Precisão": precision,
+            "Recall": recall,
+            "F1-Score": f1,
+            "ROC-AUC": auc,
+            "Score Composto": round(composite_score, 4)
+        })
+
+    df_comp = pd.DataFrame(rows, columns=columns)
+
+    # Seleção do modelo com maior score composto
+    best_row = df_comp.loc[df_comp["Score Composto"].idxmax()]
+
+    best_model_name = best_row["Modelo"]
+    best_score = float(best_row["Score Composto"])
 
     best_metrics = results_dict.get(
         best_model_name, {}
@@ -164,28 +200,32 @@ def compare_models(
 
     best_cm = best_metrics.get("matriz_confusao", {})
 
+    recall_winner = best_metrics.get("recall", 0.0)
+    f1_winner = best_metrics.get("f1_score", 0.0)
+    auc_winner = best_metrics.get("roc_auc", 0.0)
+
+    false_negatives = best_cm.get("fn", 0)
+    false_positives = best_cm.get("fp", 0)
+
     diagnosis = {
         "melhor_modelo": best_model_name,
-        "score_composto": round(best_score, 4),
+        "score_composto": best_score,
 
-        "recall_vencedor": best_metrics.get("recall", 0.0),
-        "f1_vencedor": best_metrics.get("f1_score", 0.0),
-        "auc_vencedor": best_metrics.get("roc_auc", 0.0),
+        "recall_vencedor": recall_winner,
+        "f1_vencedor": f1_winner,
+        "auc_vencedor": auc_winner,
 
-        "falsos_negativos": best_cm.get("fn", 0),
-        "falsos_positivos": best_cm.get("fp", 0),
+        "falsos_negativos": false_negatives,
+        "falsos_positivos": false_positives,
 
         "explicacao_tecnica": (
             f"O algoritmo '{best_model_name}' obteve o melhor "
             f"score composto segundo o critério de seleção adotado. "
-            f"Alcançou um Recall de "
-            f"{best_metrics.get('recall', 0.0):.2%}, "
-            f"com {best_cm.get('fn', 0)} falsos negativos "
+            f"Alcançou um Recall de {recall_winner:.2%}, "
+            f"com {false_negatives} falsos negativos "
             f"(acidentes fatais classificados como sem vítimas), "
-            f"F1-Score de "
-            f"{best_metrics.get('f1_score', 0.0):.2%} "
-            f"e ROC-AUC de "
-            f"{best_metrics.get('roc_auc', 0.0):.2%}."
+            f"F1-Score de {f1_winner:.2%} "
+            f"e ROC-AUC de {auc_winner:.2%}."
         )
     }
 

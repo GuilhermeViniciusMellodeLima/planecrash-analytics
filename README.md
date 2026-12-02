@@ -1,158 +1,248 @@
 # ✈️ PLANECRASH ANALYTICS
+
 ### Sistema Inteligente de Classificação da Gravidade de Acidentes Aeronáuticos
 
-> **Projeto Acadêmico de Ciência de Dados, Machine Learning e Large Language Models (LLM)**  
-> Desenvolvido em conformidade integral com os requisitos dos **Entregáveis 1 e 2**.
+**Projeto acadêmico de Ciência de Dados, Machine Learning e Large Language Models (LLM).**
+
+Desenvolvido para atender aos requisitos dos Entregáveis 1 e 2.
 
 ---
 
-## 👥 Integrantes da Equipe
+## Integrantes da Equipe
 
 - **Guilherme Vinicius Mello de Lima** — Prontuário: `CG3028461`
 - **Luiz Gustavo Alves dos Santos** — Prontuário: `CG302900X`
 
 ---
 
-## 📌 Visão Geral do Projeto
+## 1. Visão Geral
 
-O **PLANECRASH ANALYTICS** é uma plataforma acadêmica completa projetada para analisar registros históricos mundiais de acidentes da aviação e classificar a gravidade de cada ocorrência em duas classes fundamentais:
-- **Classe 0:** Acidente sem vítimas fatais (*Non-fatal crash* — `total_fatalities = 0`)
-- **Classe 1:** Acidente com vítimas fatais (*Fatal crash* — `total_fatalities > 0`)
+O **PLANECRASH ANALYTICS** é uma plataforma acadêmica desenvolvida para analisar registros históricos mundiais de acidentes aeronáuticos e classificar a gravidade das ocorrências em duas classes:
 
-O sistema correlaciona características operacionais pré-impacto (como fase do voo, modelo da aeronave, tipo de voo, contingente de pessoas a bordo e terreno de queda) com o risco de fatalidades, utilizando três algoritmos supervisionados de Machine Learning e recursos de explicabilidade via Large Language Models (LLM).
+- **Classe 0:** acidente sem vítimas fatais (`total_fatalities = 0`).
+- **Classe 1:** acidente com vítimas fatais (`total_fatalities > 0`).
 
----
+O sistema utiliza características operacionais e informações disponíveis sobre os acidentes para treinar e avaliar três algoritmos supervisionados de Machine Learning.
 
-## 🛡️ Prevenção Rigorosa de Data Leakage (Vazamento de Dados)
-
-Para assegurar validade preditiva real e impedir acurácias artificiais, o sistema **bloqueia estritamente** do conjunto de treinamento qualquer atributo posterior ao acidente ou que dependa diretamente do desfecho:
-- ❌ `total_fatalities` (usada unicamente para formular a classe-alvo binária)
-- ❌ `crew_fatalities`, `passengers_fatalities`, `other_fatalities` (revelam mortes diretamente)
-- ❌ `survivors` (revela sobrevivência pós-fato)
-- ❌ `circumstances` e `crash_cause` (narrativas e laudos periciais emitidos após a conclusão das investigações)
-
-Todo o pré-processamento (imputação e codificação *One-Hot*) é calibrado **exclusivamente sobre o conjunto de treino (80%)**, sem contaminação do conjunto de teste (20%).
+A aplicação disponibiliza análise exploratória, treinamento, comparação de modelos, simulação de previsões e interpretação dos resultados.
 
 ---
 
-## 🔬 Modelos Implementados e Métricas Reais no Conjunto de Teste (20%)
+## 2. Prevenção de Data Leakage
 
-Avaliação realizada sobre **5.515 instâncias inéditas** com separação estratificada (`stratify=y`, `random_state=42`):
+Para evitar vazamento de informações durante o treinamento, atributos que revelam diretamente o resultado do acidente são excluídos das variáveis preditoras.
 
-| Modelo | Papel Metodológico | Acurácia | Precisão | Recall (Fatais) | F1-Score | ROC-AUC |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Regressão Logística** | *Baseline Linear* | 70,10% | 77,30% | 68,07% | 72,39% | 78,88% |
-| **Árvore de Decisão** | *Interpretabilidade* | 71,71% | **77,35%** | 71,95% | 74,55% | 80,94% |
-| **Random Forest** | *Ensemble Robusto* | **72,57%** | 76,85% | **74,94%** | **75,88%** | **81,32%** |
+Entre os atributos bloqueados estão:
 
-> 🏆 **Modelo Vencedor: Random Forest.**  
-> Em segurança aeronáutica, o custo de um **Falso Negativo (FN)** — classificar um acidente fatal como sem vítimas — é crítico. O Random Forest alcançou o maior **Recall (74,94%)**, minimizando ocorrências de Falsos Negativos e mantendo o maior **F1-Score (75,88%)** e **ROC-AUC (81,32%)**.
+- `total_fatalities`, utilizado somente para construir a variável-alvo;
+- `crew_fatalities`;
+- `passengers_fatalities`;
+- `other_fatalities`;
+- `survivors`;
+- `circumstances`;
+- `crash_cause`.
+
+O pré-processamento é ajustado exclusivamente com os dados de treinamento, evitando que informações do conjunto de teste influenciem o aprendizado do modelo.
+
+A divisão dos dados utiliza proporção de 80% para treinamento e 20% para teste.
 
 ---
 
-## 📂 Estrutura e Organização do Repositório
+## 3. Modelos de Machine Learning
+
+Foram implementados três algoritmos supervisionados:
+
+1. **Regressão Logística:** utilizada como modelo de referência (baseline).
+2. **Árvore de Decisão:** permite analisar regras e relações entre as variáveis.
+3. **Random Forest:** utiliza um conjunto de árvores de decisão para melhorar a capacidade de classificação.
+
+### Resultados da avaliação
+
+A avaliação foi realizada sobre 5.515 registros do conjunto de teste.
+
+| Modelo | Acurácia | Precisão | Recall | F1-Score | ROC-AUC |
+|---|---:|---:|---:|---:|---:|
+| Regressão Logística | 70,08% | 77,29% | 68,04% | 72,37% | 78,88% |
+| Árvore de Decisão | 71,71% | 77,35% | 71,95% | 74,55% | 80,92% |
+| Random Forest | **72,51%** | 76,71% | **75,06%** | **75,88%** | **81,41%** |
+
+### Modelo selecionado: Random Forest
+
+O Random Forest apresentou o melhor score composto, de **76,51%**, e obteve os melhores resultados em acurácia, recall, F1-Score e ROC-AUC.
+
+Embora a Árvore de Decisão tenha apresentado precisão ligeiramente superior, o Random Forest demonstrou o melhor equilíbrio geral entre as métricas consideradas na avaliação.
+
+Na análise de acidentes fatais, o recall é especialmente relevante, pois permite avaliar a capacidade do modelo de identificar ocorrências pertencentes à classe fatal.
+
+---
+
+## 4. Estrutura do Projeto
 
 ```text
-planecrash-ml/
-├── app.py                      # Aplicação Principal (Dashboard e Visão Geral)
-├── requirements.txt            # Dependências do ecossistema Python
-├── README.md                   # Documentação completa e guia de execução
-├── .gitignore                  # Arquivos ignorados pelo controle de versão
-├── .env.example                # Modelo de configuração para chaves de LLM
+planecrash-analytics/
+├── app.py
+├── requirements.txt
+├── README.md
+├── .gitignore
+├── .env.example
 ├── .streamlit/
-│   └── config.toml             # Configuração do tema escuro e servidor
+│   └── config.toml
 ├── data/
-│   ├── planecrash_raw.csv      # Cache local da base de dados histórica
-│   └── .gitkeep
 ├── models/
-│   ├── preprocessor.joblib     # Pipeline Scikit-Learn de transformação salvo
+│   ├── preprocessor.joblib
 │   ├── regressao_logistica.joblib
 │   ├── arvore_de_decisao.joblib
 │   ├── random_forest.joblib
-│   ├── metrics.json            # Métricas e matrizes reais serializadas
-│   └── .gitkeep
+│   └── metrics.json
 ├── src/
 │   ├── __init__.py
-│   ├── data_loader.py          # Carregamento do HF e cache local com fallback
-│   ├── preprocessing.py        # Limpeza, target binário, pipelines e anti-leakage
-│   ├── train.py                # Treinamento dos 3 modelos e persistência Joblib
-│   ├── evaluation.py           # Cálculo das métricas oficiais e diagnóstico
-│   ├── prediction.py           # Módulo de inferência e validação de cenários
-│   ├── visualizations.py       # Gráficos interativos em tema escuro com Plotly
-│   ├── llm_service.py          # Integração LLM (OpenAI/Groq/Ollama) e síntese local
-│   └── ui_components.py        # Design system, CSS e branding
+│   ├── data_loader.py
+│   ├── preprocessing.py
+│   ├── train.py
+│   ├── evaluation.py
+│   ├── prediction.py
+│   ├── visualizations.py
+│   ├── llm_service.py
+│   └── ui_components.py
 ├── pages/
-│   ├── 1_Dataset.py            # Dicionário, integridade, nulos e metadados
-│   ├── 2_Analise_Exploratoria.py # Gráficos exploratórios com filtros dinâmicos
-│   ├── 3_Treinamento.py        # Treinamento interativo dos 3 modelos
-│   ├── 4_Comparacao_Modelos.py # Tabela oficial, matrizes de confusão e curvas ROC
-│   ├── 5_Predicao.py           # Simulador preditivo de acidentes em tempo real
-│   ├── 6_Analise_IA.py         # Interpretação por IA e geração de texto para artigo
-│   └── 7_Sobre_o_Projeto.py    # Autores, alinhamento aos entregáveis e ética
+│   ├── 1_Dataset.py
+│   ├── 2_Analise_Exploratoria.py
+│   ├── 3_Treinamento.py
+│   ├── 4_Comparacao_Modelos.py
+│   ├── 5_Predicao.py
+│   ├── 6_Analise_IA.py
+│   └── 7_Sobre_o_Projeto.py
 ├── tests/
-│   ├── test_data_loader.py     # Testes unitários do carregamento
-│   ├── test_preprocessing.py   # Testes de target, limpeza e anti-leakage
-│   └── test_models.py          # Testes de modelos, métricas e inferência
+│   ├── test_data_loader.py
+│   ├── test_preprocessing.py
+│   └── test_models.py
 └── docs/
-    ├── metodologia.md          # Especificação técnica e pipeline detalhado
-    └── artigo_cientifico_base.md # Estrutura inicial completa do artigo científico
+    ├── metodologia.md
+    └── artigo_cientifico_base.md
 ```
 
 ---
 
-## ⚙️ Instalação e Execução
+## 5. Tecnologias Utilizadas
 
-### 1. Pré-requisitos
-- Python 3.11 ou superior instalado na máquina.
-- Conexão com a internet para download inicial (ou utilização do cache local em `data/`).
+- **Python:** linguagem principal.
+- **Pandas e NumPy:** manipulação e análise de dados.
+- **Scikit-learn:** pré-processamento, treinamento e avaliação dos modelos.
+- **Plotly:** visualizações interativas.
+- **Streamlit:** desenvolvimento da aplicação web.
+- **Joblib:** persistência dos modelos treinados.
+- **LLM:** integração opcional com provedores compatíveis com a API da OpenAI.
 
-### 2. Clonagem e Instalação de Dependências
+---
+
+## 6. Instalação e Execução
+
+### Pré-requisitos
+
+- Python 3.11 ou superior.
+- Git, caso o projeto seja clonado de um repositório.
+- Conexão com a internet para obtenção inicial dos dados, caso necessário.
+
+### 6.1. Obter o projeto
+
 ```bash
-# Clone o repositório
 git clone <URL_DO_REPOSITORIO>
-cd planecrash-ml
-
-# Instale os pacotes necessários
-pip install -r requirements.txt
+cd planecrash-analytics
 ```
 
-### 3. Configuração da Chave do LLM (Opcional)
-O sistema funciona **100% de forma autônoma mesmo sem chave de API**, gerando sínteses analíticas automáticas a partir das métricas calculadas.  
-Para habilitar respostas dinâmicas em linguagem natural via IA:
-```bash
-# Copie o arquivo de exemplo
-cp .env.example .env
+### 6.2. Criar o ambiente virtual
 
-# Edite o arquivo .env e adicione sua chave:
-# OPENAI_API_KEY=sk-...
+No Windows:
+
+```cmd
+python -m venv .venv
+.venv\Scripts\activate
 ```
 
-### 4. Executando os Testes Automatizados
-```bash
-python -m pytest tests -v
-```
-### 5. Instale o Streamlit
-```bash
-python -m pip install streamlit
-python -m streamlit --version
+### 6.3. Instalar as dependências
+
+```cmd
+python -m pip install -r requirements.txt
 ```
 
-### 6. Iniciando a Aplicação Web
-```bash
+### 6.4. Executar a aplicação
+
+```cmd
 python -m streamlit run app.py
 ```
-Acesse no navegador: `http://localhost:8501`.
+
+Após a inicialização, acesse:
+
+`http://localhost:8501`
 
 ---
 
-## 📊 Fonte de Dados Oficial
+## 7. Configuração da Análise com IA
 
-- **Dataset:** *PlaneCrashData Dataset*
-- **Autor/Hospedagem:** Mauro Pello via Hugging Face Hub
-- **Link Oficial:** [https://huggingface.co/datasets/MauroPello/planecrashdata](https://huggingface.co/datasets/MauroPello/planecrashdata)
+A aplicação possui um mecanismo de síntese local que permite apresentar interpretações dos resultados mesmo sem uma chave de API configurada.
+
+Para habilitar a integração com um provedor compatível com a API da OpenAI, configure as variáveis de ambiente utilizando o arquivo `.env.example` como referência.
+
+No Windows CMD:
+
+```cmd
+copy .env.example .env
+```
+
+Edite o arquivo `.env` e informe as configurações correspondentes:
+
+```env
+OPENAI_API_KEY=sua_chave_de_api
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini
+```
+
+A integração externa depende de uma chave válida e de um provedor acessível. Sem essa configuração, a aplicação utiliza o modo de síntese local.
 
 ---
 
-## ⚠️ Declaração de Limitações Metodológicas e Ética
+## 8. Funcionalidades da Aplicação
 
-Este sistema é uma **ferramenta acadêmica de análise histórica de dados** desenvolvida para fins de estudo e pesquisa universitária. **NÃO constitui um sistema de segurança de voo, não substitui laudos periciais de órgãos de investigação da aviação civil (CENIPA, NTSB, ICAO) e não deve ser utilizado como base para navegação aérea ou despacho operacional real.**
+A plataforma está organizada nas seguintes áreas:
+
+1. **Dataset:** visualização da base de dados, dicionário de variáveis e informações de integridade.
+2. **Análise Exploratória:** gráficos e exploração das características dos registros.
+3. **Treinamento:** treinamento dos algoritmos de Machine Learning.
+4. **Comparação dos Modelos:** comparação de métricas, matrizes de confusão e curvas ROC.
+5. **Predição:** simulação de cenários e classificação de ocorrências.
+6. **Análise IA:** interpretação dos resultados, importância das variáveis, comparação dos algoritmos e geração de conteúdo analítico.
+7. **Sobre o Projeto:** informações sobre a equipe, metodologia e objetivos acadêmicos.
+
+---
+
+## 9. Testes Automatizados
+
+O projeto possui testes automatizados para verificar componentes de carregamento de dados, pré-processamento e modelos.
+
+Para executar:
+
+```cmd
+python -m pytest tests -v
+```
+
+---
+
+## 10. Fonte dos Dados
+
+- **Dataset:** PlaneCrashData Dataset.
+- **Autor/hospedagem:** Mauro Pello, via Hugging Face Hub.
+- **Fonte oficial:** https://huggingface.co/datasets/MauroPello/planecrashdata
+
+---
+
+## 11. Limitações e Considerações Éticas
+
+O PLANECRASH ANALYTICS é uma ferramenta acadêmica de análise histórica de dados, desenvolvida para fins de estudo e pesquisa.
+
+Os resultados representam padrões identificados nos dados utilizados durante o treinamento e não garantem previsões corretas para ocorrências futuras.
+
+O sistema não constitui uma ferramenta certificada de segurança de voo, não substitui laudos periciais de órgãos de investigação aeronáutica e não deve ser utilizado para navegação aérea ou tomada de decisões operacionais reais.
+
+---
+
+**PLANECRASH ANALYTICS — Projeto acadêmico de Ciência de Dados e Machine Learning.**
